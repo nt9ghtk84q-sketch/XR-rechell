@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>终极互动照片墙（照片随机大小位置+评论永久轮播）</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0a0a0a; overflow: hidden; }
+
+    /* 评论飘屏 */
+    .comment {
+      position: fixed;
+      background: rgba(255,255,255,0.9);
+      color: #222;
+      padding: 8px 14px;
+      border-radius: 50px;
+      font-size: 14px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.2);
+      animation: float 6s linear forwards;
+      white-space: nowrap;
+      z-index: 999;
+    }
+    @keyframes float {
+      0% { transform: translateY(100vh); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(-100px); opacity: 0; }
+    }
+
+    /* 随机照片样式 */
+    .flying-photo {
+      position: fixed;
+      object-fit: cover;
+      border-radius: 10px;
+      animation: fly 7s ease-in-out forwards;
+      z-index: 10;
+    }
+    @keyframes fly {
+      0% { opacity: 0; transform: scale(0.8); }
+      20% { opacity: 1; transform: scale(1); }
+      80% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(0.8); }
+    }
+
+    /* 上传面板 */
+    .upload-panel {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fff;
+      padding: 10px 15px;
+      border-radius: 20px;
+      display: flex;
+      gap: 10px;
+      z-index: 9999;
+    }
+    #file { display: none; }
+    button, input[type="text"] {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: none;
+      font-size: 14px;
+    }
+    input[type="text"] {
+      border: 1px solid #ddd;
+      min-width: 160px;
+    }
+    button {
+      background: #3b82f6;
+      color: white;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="upload-panel">
+    <input type="file" id="file" accept="image/*">
+    <button onclick="document.getElementById('file').click()">📸 上传照片</button>
+    <input type="text" id="msg" placeholder="说点什么...">
+    <button onclick="sendComment()">💬 发送</button>
+  </div>
+
+  <script>
+    // ======================================
+    // 仓库：永久保存
+    // ======================================
+    let photos = [];   // 照片永久库
+    let comments = []; // 评论永久库
+
+    const msgInput = document.getElementById('msg');
+    const fileInput = document.getElementById('file');
+
+    // ======================================
+    // 上传照片（存入仓库）
+    // ======================================
+    fileInput.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      photos.push(url); // 永久保存
+    };
+
+    // ======================================
+    // 发送评论（存入仓库）
+    // ======================================
+    function sendComment() {
+      const text = msgInput.value.trim();
+      if (!text) return;
+      comments.push(text);
+      msgInput.value = '';
+      playOneComment(text);
+    }
+
+    // ======================================
+    // 播放一条评论
+    // ======================================
+    function playOneComment(text) {
+      const div = document.createElement('div');
+      div.className = 'comment';
+      div.innerText = text;
+      div.style.left = Math.random() * 80 + 10 + 'vw';
+      document.body.appendChild(div);
+      setTimeout(() => div.remove(), 6000);
+    }
+
+    // ======================================
+    // 随机播放一张照片（大小、位置随机）
+    // ======================================
+    function playRandomPhoto() {
+      if (photos.length === 0) return;
+
+      const randomUrl = photos[Math.floor(Math.random() * photos.length)];
+      const img = document.createElement('img');
+      img.src = randomUrl;
+      img.className = 'flying-photo';
+
+      // 随机大小
+      const size = Math.random() * 180 + 100; // 100~280px
+      img.style.width = size + 'px';
+      img.style.height = size + 'px';
+
+      // 随机位置
+      img.style.left = Math.random() * (window.innerWidth - size) + 'px';
+      img.style.top = Math.random() * (window.innerHeight - size) + 'px';
+
+      document.body.appendChild(img);
+      setTimeout(() => img.remove(), 7000);
+    }
+
+    // ======================================
+    // 自动循环：评论
+    // ======================================
+    setInterval(() => {
+      if (comments.length === 0) return;
+      const t = comments[Math.floor(Math.random() * comments.length)];
+      playOneComment(t);
+    }, 4000);
+
+    // ======================================
+    // 自动循环：照片（随机大小、随机位置）
+    // ======================================
+    setInterval(() => {
+      playRandomPhoto();
+    }, 2000);
+
+  </script>
+</body>
+</html>
